@@ -36,3 +36,10 @@ export const answerFollowUp = ({ conversationId, followupNumber, answer }) =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ followupNumber, answer }),
   });
+
+export const chatWithInvestigator = (conversationId, message) =>
+  request(`/api/conversations/${encodeURIComponent(conversationId)}/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message }),
+  });
