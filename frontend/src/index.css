@@ -18,6 +18,19 @@ body { @apply bg-surface text-slate-900 font-sans antialiased; }
 .mic-pulse::after { animation-delay: 1s; }
 @media (prefers-reduced-motion: reduce) { .mic-pulse::before, .mic-pulse::after { animation: none; opacity: .15; } }
 
+@media print {
+  body * { visibility: hidden !important; }
+  #incident-report, #incident-report * { visibility: visible !important; }
+  #incident-report {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    margin: 0;
+    box-shadow: none;
+  }
+  #incident-report .no-print { display: none !important; }
+}
+
 @layer components {
   .btn { @apply flex w-full min-h-[56px] items-center justify-center gap-3 rounded-2xl px-6 py-3 text-lg font-bold transition-colors; }
   .btn-primary { @apply btn bg-brand-600 text-white hover:bg-brand-700; }

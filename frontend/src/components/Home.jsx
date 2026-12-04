@@ -18,8 +18,8 @@ export default function Home({ onSpeak, onUpload }) {
         </button>
       </div>
       <p className="text-base text-slate-600">
-        Track AI does not save your messages. It is an independent safety helper. If you have already lost money,
-        call <strong>1930</strong> now.
+        Messages are sent to Gemini for analysis and kept in server memory for this conversation, not saved to disk by Track AI.
+        Never enter an OTP, PIN, password, CVV, or full account number. If you have lost money, call <strong>1930</strong> now.
       </p>
     </section>
   );

@@ -1,4 +1,5 @@
-import { CircleHelp, RotateCcw, ShieldAlert, ShieldCheck, Square, Volume2 } from "lucide-react";
+import { useState } from "react";
+import { CircleHelp, Landmark, PhoneCall, RotateCcw, ShieldAlert, ShieldCheck, Square, Volume2 } from "lucide-react";
 
 // Static class names so Tailwind can see them. Colour is never the only signal: label + icon too.
 const THEME = {
@@ -8,7 +9,9 @@ const THEME = {
 };
 
 export default function ResultCard({ result, speaking, onReadAloud, onStop, onAgain }) {
+  const [showBankGuidance, setShowBankGuidance] = useState(false);
   const t = THEME[result.classification];
+  const urgentScam = result.classification === "SCAM" && result.confidence >= 90;
   return (
     <section className="space-y-5">
       <article className="overflow-hidden rounded-3xl bg-white shadow-card">
@@ -19,6 +22,31 @@ export default function ResultCard({ result, speaking, onReadAloud, onStop, onAg
         </div>
 
         <div className="space-y-6 p-6">
+          {urgentScam && (
+            <section className="space-y-4 rounded-2xl border-4 border-red-300 bg-red-50 p-5" aria-labelledby="emergency-heading">
+              <h2 id="emergency-heading" className="flex items-center gap-2 text-2xl font-extrabold text-red-900">
+                <ShieldAlert size={27} aria-hidden="true" /> High Confidence Scam Detected
+              </h2>
+              <a className="flex min-h-[64px] items-center justify-center gap-3 rounded-xl bg-red-700 px-5 py-4 text-xl font-bold text-white hover:bg-red-800"
+                href="tel:1930">
+                <PhoneCall size={24} aria-hidden="true" /> Call 1930 Now
+              </a>
+              <div className="rounded-xl border border-red-200 bg-white p-4">
+                <button className="flex w-full items-center gap-3 text-left text-lg font-bold text-slate-800"
+                  aria-expanded={showBankGuidance} onClick={() => setShowBankGuidance((value) => !value)}>
+                  <Landmark size={23} aria-hidden="true" /> Contact Your Bank
+                  <span className="ml-auto text-sm">{showBankGuidance ? "Hide" : "Show guidance"}</span>
+                </button>
+                {showBankGuidance && (
+                  <p className="mt-3 leading-relaxed text-slate-700">
+                    Call your bank using the official customer care number listed on your passbook or official website.
+                    Never use a number sent by the suspicious caller or message.
+                  </p>
+                )}
+              </div>
+            </section>
+          )}
+
           {/* 2. Confidence */}
           <div>
             <p className="text-lg font-bold text-slate-700">Confidence: <span className={t.text}>{result.confidence}%</span></p>
