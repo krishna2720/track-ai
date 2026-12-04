@@ -1,5 +1,5 @@
 """Request / response contracts shared with the frontend."""
-from typing import Literal, Union
+from typing import Literal, Optional, Union
 from pydantic import BaseModel, Field, field_validator
 
 
@@ -33,6 +33,12 @@ class OfficialResource(BaseModel):
     url: str
 
 
+class TimelineEvent(BaseModel):
+    timestamp: str
+    title: str
+    detail: str
+
+
 class FinalResponse(BaseModel):
     type: Literal["final"]
     conversationId: str
@@ -42,6 +48,26 @@ class FinalResponse(BaseModel):
     actions: list[str] = Field(default_factory=list)
     officialResources: list[OfficialResource] = Field(default_factory=list)
     followupsUsed: int = Field(ge=0, le=2)
+    timeline: list[TimelineEvent] = Field(default_factory=list)
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=2000)
+
+    @field_validator("message")
+    @classmethod
+    def message_must_not_be_blank(cls, value: str) -> str:
+        message = value.strip()
+        if not message:
+            raise ValueError("Message cannot be blank.")
+        return message
+
+
+class ChatResponse(BaseModel):
+    reply: str
+    question: Optional[str] = None
+    report: Optional[dict] = None
+    timeline: list[TimelineEvent] = Field(default_factory=list)
 
 
 AnalyzeResponse = Union[FollowUpResponse, FinalResponse]

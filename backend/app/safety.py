@@ -2,6 +2,8 @@
 Prompts can be ignored; code cannot. Anything unsafe is dropped or replaced."""
 import re
 
+from .investigation import redact_sensitive_values
+
 LABELS = {"SCAM", "LOOKS SAFE", "NOT SURE"}
 NEGATION = re.compile(r"\b(do not|don't|dont|never|not|avoid|no)\b", re.I)
 RISKY_ACTION = re.compile(
@@ -101,9 +103,12 @@ def sanitize_result(data: dict, can_ask: bool, original_input: str, history: lis
 
     if not valid_label:
         label = "NOT SURE"
-    reason = str(data.get("reason", "")).strip()[:280] or \
+    reason = redact_sensitive_values(str(data.get("reason", "")).strip())[:280] or \
         "There is not enough information to be certain about this message."
-    actions = [str(a).strip() for a in (data.get("actions") or []) if _clean_action(str(a))][:4]
+    actions = [
+        redact_sensitive_values(str(a).strip())
+        for a in (data.get("actions") or []) if _clean_action(str(a))
+    ][:4]
     if not actions:
         actions = list(DEFAULT_ACTIONS[label])
     if label == "SCAM" and not any("1930" in a for a in actions):
