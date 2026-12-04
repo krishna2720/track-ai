@@ -23,9 +23,16 @@ export const extractScreenshot = (file) => {
   return request("/api/extract", { method: "POST", body: form });
 };
 
-export const analyze = ({ text, source, history }) =>
+export const analyze = ({ text, source }) =>
   request("/api/analyze", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text, source, history }),
+    body: JSON.stringify({ text, source }),
+  });
+
+export const answerFollowUp = ({ conversationId, followupNumber, answer }) =>
+  request(`/api/analyze/${encodeURIComponent(conversationId)}/answer`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ followupNumber, answer }),
   });

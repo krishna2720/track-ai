@@ -24,6 +24,38 @@ DEFAULT_ACTIONS = {
                  "Ask a trusted family member to look at it with you."],
 }
 HELPLINE = "If money was lost, call 1930 or visit cybercrime.gov.in right away."
+RESOURCE_SETS = {
+    "SCAM": [
+        {"title": "National Cyber Crime Portal", "url": "https://cybercrime.gov.in"},
+        {"title": "CERT-In", "url": "https://www.cert-in.org.in"},
+        {"title": "RBI Banking Security", "url": "https://www.rbi.org.in"},
+        {"title": "NPCI UPI Safety", "url": "https://www.npci.org.in"},
+    ],
+    "LOOKS SAFE": [
+        {"title": "RBI Banking Security", "url": "https://www.rbi.org.in"},
+        {"title": "NPCI UPI Safety", "url": "https://www.npci.org.in"},
+        {"title": "CERT-In", "url": "https://www.cert-in.org.in"},
+    ],
+    "NOT SURE": [
+        {"title": "National Cyber Crime Portal", "url": "https://cybercrime.gov.in"},
+        {"title": "RBI Banking Security", "url": "https://www.rbi.org.in"},
+        {"title": "NPCI UPI Safety", "url": "https://www.npci.org.in"},
+        {"title": "CERT-In", "url": "https://www.cert-in.org.in"},
+    ],
+}
+
+CONTEXTUAL_QUESTIONS = (
+    (("courier", "parcel", "delivery", "customs", "package"),
+     ("Were you expecting this parcel?", "Did they ask you to pay customs charges?")),
+    (("investment", "invest", "returns", "profit", "trading", "crypto"),
+     ("Did they promise guaranteed returns?", "Did they pressure you to invest immediately?")),
+    (("police", "arrest", "cbi", "digital arrest", "trai"),
+     ("Did they threaten to arrest you?", "Did they ask you to stay on the call?")),
+    (("qr", "scan code", "scan a code"),
+     ("Did they ask you to scan the QR code?", "Did you already scan it?")),
+    (("bank", "otp", "kyc", "account", "upi", "card"),
+     ("Did they ask you to share an OTP?", "Did they ask you to install an app?")),
+)
 
 
 def _clean_action(a: str) -> bool:
@@ -35,29 +67,40 @@ def _clean_action(a: str) -> bool:
     return True
 
 
-def sanitize_result(data: dict, can_ask: bool, followups_used: int) -> dict:
+def _fallback_question(original_input: str, history: list[dict]) -> str:
+    report = original_input.lower()
+    previous = {item["question"].strip().lower() for item in history}
+    for keywords, questions in CONTEXTUAL_QUESTIONS:
+        if any(keyword in report for keyword in keywords):
+            for question in questions:
+                if question.lower() not in previous:
+                    return question
+            break
+    return SAFE_QUESTION
+
+
+def sanitize_result(data: dict, can_ask: bool, original_input: str, history: list[dict]) -> dict:
     """Turn raw model JSON into a safe, schema-valid response."""
-    decision = data.get("decision")
-
-    if decision == "followup" and can_ask:
-        q = str(data.get("question", "")).strip()
-        if not q.endswith("?") or len(q) > 200 or ASK_SENSITIVE.search(q) or LONG_NUMBER.search(q):
-            q = SAFE_QUESTION
-        return {"type": "followup", "question": q, "followups_used": followups_used}
-
-    label = str(data.get("classification", "")).strip().upper()
-    if label not in LABELS:                     # includes "followup requested but not allowed"
-        label = "NOT SURE"
-
     try:
         conf = max(0, min(100, int(data.get("confidence", 50))))
     except (TypeError, ValueError):
         conf = 50
-    if label == "LOOKS SAFE":
-        conf = min(conf, 85)                    # we can never be fully certain something is safe
-    if label == "NOT SURE":
-        conf = min(conf, 60)
 
+    label = str(data.get("classification", "")).strip().upper()
+    valid_label = label in LABELS
+    if can_ask and (conf <= 90 or not valid_label):
+        q = str(data.get("question", "")).strip()
+        asked_about_sensitive_data = (
+            ASK_SENSITIVE.search(q)
+            and not re.search(r"\b(did|do|does|has|have)\s+(they|someone|the caller|the message|the bank|the sender)\b", q, re.I)
+        )
+        if (not q.endswith("?") or len(q) > 200 or asked_about_sensitive_data or LONG_NUMBER.search(q)
+                or q.lower() in {item["question"].strip().lower() for item in history}):
+            q = _fallback_question(original_input, history)
+        return {"type": "followup", "question": q, "current_confidence": conf}
+
+    if not valid_label:
+        label = "NOT SURE"
     reason = str(data.get("reason", "")).strip()[:280] or \
         "There is not enough information to be certain about this message."
     actions = [str(a).strip() for a in (data.get("actions") or []) if _clean_action(str(a))][:4]
@@ -67,4 +110,4 @@ def sanitize_result(data: dict, can_ask: bool, followups_used: int) -> dict:
         actions.append(HELPLINE)
 
     return {"type": "final", "classification": label, "confidence": conf, "reason": reason,
-            "actions": actions, "followups_used": followups_used}
+            "actions": actions, "officialResources": RESOURCE_SETS[label]}

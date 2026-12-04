@@ -9,11 +9,14 @@ The user speaks about a suspicious call/message, or uploads a screenshot. Track 
 ## Architecture
 ```
 Voice  -> Web Speech API -> text ─┐
-                                  ├─> POST /api/analyze  ->  ONE Gemini reasoning pipeline -> safety guard-rails -> result
-Screenshot -> POST /api/extract ──┘   (Gemini Vision turns the image into text first)
+                                  ├─> POST /api/analyze -> conversation state -> Gemini + safety guard-rails
+Screenshot -> POST /api/extract ──┘                         │
+                                     follow-up answer -> POST /api/analyze/{id}/answer
 ```
 - **One pipeline.** Voice and screenshot both become text; `analyze()` is identical afterwards (only a `source` label differs).
-- **Decision engine.** Model answers `final` or `followup`. The server counts the history and **never allows a 3rd follow-up**.
+- **Decision engine.** The server keeps each conversation's original input, answers, confidence, and follow-up count.
+  It asks one contextual follow-up when confidence is 90% or lower, and **never allows a 3rd follow-up**.
+- **Official guidance.** Final results include trusted government and financial-sector resources relevant to the classification.
 - **Safety in code, not just prompts** (`backend/app/safety.py`): enforces the 3 labels, removes unsafe advice
   (remote-access apps, sending money, unknown numbers), blocks questions asking for OTP/PIN/etc., always adds 1930 for scams,
   caps confidence for LOOKS SAFE / NOT SURE.

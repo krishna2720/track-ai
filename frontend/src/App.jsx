@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { analyze, extractScreenshot } from "./api/client";
+import { analyze, answerFollowUp as sendFollowUpAnswer, extractScreenshot } from "./api/client";
 import { useSpeechSynthesis } from "./hooks/useSpeechSynthesis";
 import { prepareImage } from "./utils/image";
 import { buildSpeech } from "./utils/speech";
@@ -21,7 +21,8 @@ export default function App() {
   const [loadingKind, setLoadingKind] = useState("voice");
   const [text, setText] = useState("");
   const [image, setImage] = useState(null); // { file, url }
-  const [history, setHistory] = useState([]);
+  const [conversationId, setConversationId] = useState(null);
+  const [followupNumber, setFollowupNumber] = useState(0);
   const [question, setQuestion] = useState("");
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
@@ -37,44 +38,61 @@ export default function App() {
   const reset = useCallback(() => {
     cancel();
     if (image) URL.revokeObjectURL(image.url);
-    setImage(null); setText(""); setHistory([]); setQuestion(""); setResult(null); setError(null);
+    setImage(null); setText(""); setConversationId(null); setFollowupNumber(0);
+    setQuestion(""); setResult(null); setError(null);
     setStage("home");
   }, [cancel, image]);
 
   // The single reasoning call used by every input method.
-  const runAnalysis = useCallback(async (t, source, hist) => {
-    setLoadingKind("voice"); setStage("loading");
-    try {
-      const res = await analyze({ text: t, source, history: hist });
-      if (res.type === "followup") {
-        setQuestion(res.question); setStage("followup"); speak(res.question);
-      } else {
-        setResult(res); setStage("result"); speak(buildSpeech(res)); // every final answer is spoken
-      }
-    } catch (e) {
-      retryRef.current = () => runAnalysis(t, source, hist);
-      setError(e); setStage("error");
+  const showResponse = useCallback((res) => {
+    if (res.type === "followup") {
+      setConversationId(res.conversationId);
+      setFollowupNumber(res.followupNumber);
+      setQuestion(res.question);
+      setStage("followup");
+      speak(res.question);
+    } else {
+      setResult(res); setStage("result"); speak(buildSpeech(res)); // every final answer is spoken
     }
   }, [speak]);
 
-  const submitVoice = (t) => { setText(t); setHistory([]); runAnalysis(t, "voice", []); };
+  const runAnalysis = useCallback(async (t, source, kind = "voice") => {
+    setLoadingKind(kind); setStage("loading");
+    try {
+      const res = await analyze({ text: t, source });
+      showResponse(res);
+    } catch (e) {
+      retryRef.current = () => runAnalysis(t, source, kind);
+      setError(e); setStage("error");
+    }
+  }, [showResponse]);
+
+  const submitVoice = (t) => { setText(t); runAnalysis(t, "voice"); };
 
   const submitScreenshot = async () => {
     setLoadingKind("image"); setStage("loading");
     try {
       const { text: extracted } = await extractScreenshot(await prepareImage(image.file));
-      setText(extracted); setHistory([]);
-      await runAnalysis(extracted, "screenshot", []);
+      setText(extracted);
+      await runAnalysis(extracted, "screenshot", "image");
     } catch (e) {
       retryRef.current = e.code === "unreadable" || e.code === "bad_type" ? () => fileInput.current?.click() : submitScreenshot;
       setError(e); setStage("error");
     }
   };
 
-  const answerFollowUp = (answer) => {
-    const next = [...history, { question, answer }];
-    setHistory(next);
-    runAnalysis(text, image ? "screenshot" : "voice", next);
+  const answerFollowUp = async (answer) => {
+    const request = async () => {
+      setLoadingKind("voice"); setStage("loading");
+      try {
+        const res = await sendFollowUpAnswer({ conversationId, followupNumber, answer });
+        showResponse(res);
+      } catch (e) {
+        retryRef.current = request;
+        setError(e); setStage("error");
+      }
+    };
+    await request();
   };
 
   const onFileChosen = (e) => {
@@ -102,7 +120,7 @@ export default function App() {
         {stage === "review" && <ReviewTranscript text={text} onConfirm={submitVoice} onRetry={() => setStage("listening")} />}
         {stage === "preview" && image && <ReviewScreenshot url={image.url} onConfirm={submitScreenshot} onChoose={() => fileInput.current?.click()} />}
         {stage === "loading" && <LoadingView kind={loadingKind} />}
-        {stage === "followup" && <FollowUp key={history.length} question={question} onAnswer={answerFollowUp} onReplay={() => speak(question)} />}
+        {stage === "followup" && <FollowUp key={followupNumber} question={question} followupNumber={followupNumber} onAnswer={answerFollowUp} onReplay={() => speak(question)} />}
         {stage === "result" && result && (
           <ResultCard result={result} speaking={speaking} onReadAloud={() => speak(buildSpeech(result))} onStop={cancel} onAgain={reset} />
         )}

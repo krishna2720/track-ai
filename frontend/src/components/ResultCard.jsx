@@ -41,7 +41,26 @@ export default function ResultCard({ result, speaking, onReadAloud, onStop, onAg
             </ul>
           </div>
 
-          {/* 5. Read aloud */}
+          <div>
+            <h2 className="text-lg font-bold text-slate-700">Official Guidance</h2>
+            <ul className="mt-2 space-y-3">
+              {result.officialResources.map((resource) => (
+                <li key={resource.url}>
+                  <a
+                    className="text-lg font-semibold text-brand-700 underline underline-offset-2"
+                    href={resource.url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {resource.title}
+                  </a>
+                  <p className="break-all text-sm text-slate-600">{resource.url}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* 6. Read aloud */}
           {speaking ? (
             <button className="btn-secondary" onClick={onStop}><Square size={22} aria-hidden="true" /> Stop reading</button>
           ) : (
