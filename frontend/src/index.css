@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Larger base type: every rem in Tailwind scales from here. */
+html { font-size: 18px; }
+body { @apply bg-surface text-slate-900 font-sans antialiased; }
+
+/* Clear keyboard focus everywhere. */
+:focus-visible { outline: 3px solid #1557C0; outline-offset: 3px; border-radius: 12px; }
+
+/* The one memorable motion: a calm pulse while the microphone is listening. */
+@keyframes pulse-ring { 0% { transform: scale(1); opacity: .5; } 100% { transform: scale(1.6); opacity: 0; } }
+.mic-pulse::before, .mic-pulse::after {
+  content: ""; position: absolute; inset: 0; border-radius: 9999px; background: #1557C0;
+  animation: pulse-ring 2s ease-out infinite;
+}
+.mic-pulse::after { animation-delay: 1s; }
+@media (prefers-reduced-motion: reduce) { .mic-pulse::before, .mic-pulse::after { animation: none; opacity: .15; } }
+
+@layer components {
+  .btn { @apply flex w-full min-h-[56px] items-center justify-center gap-3 rounded-2xl px-6 py-3 text-lg font-bold transition-colors; }
+  .btn-primary { @apply btn bg-brand-600 text-white hover:bg-brand-700; }
+  .btn-secondary { @apply btn border-2 border-brand-600 bg-white text-brand-700 hover:bg-brand-50; }
+  .btn-quiet { @apply btn font-medium text-slate-700 hover:bg-slate-100; }
+}
