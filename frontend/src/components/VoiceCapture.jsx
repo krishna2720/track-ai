@@ -3,9 +3,10 @@ import { Mic, RotateCcw, Square, X } from "lucide-react";
 import { useSpeechRecognition } from "../hooks/useSpeechRecognition";
 
 /** Full-screen listening step. Used for the first description AND for spoken follow-up answers. */
-export default function VoiceCapture({ title, hint, onDone, onCancel }) {
+export default function VoiceCapture({ title, hint, onDone, onCancel, speechLanguage }) {
   const [typed, setTyped] = useState("");
   const { supported, listening, transcript, error, start, stop, abort } = useSpeechRecognition({
+    lang: speechLanguage,
     onEnd: (text) => text && onDone(text),
   });
 

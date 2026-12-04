@@ -7,12 +7,16 @@ const ERRORS = {
   "audio-capture": "We could not find a microphone on this device.",
   network: "Voice needs an internet connection. Please try again.",
 };
+const DEFAULT_LANG = typeof navigator !== "undefined"
+  && (navigator.languages || [navigator.language || ""]).some((language) => language.toLowerCase().startsWith("hi"))
+  ? "hi-IN"
+  : "en-IN";
 
 /**
  * Wraps the browser Web Speech API.
  * onEnd(text) fires when listening stops by itself or via stop(); not after abort().
  */
-export function useSpeechRecognition({ lang = "en-IN", onEnd } = {}) {
+export function useSpeechRecognition({ lang = DEFAULT_LANG, onEnd } = {}) {
   const SR = typeof window !== "undefined" ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
   const recRef = useRef(null);
   const textRef = useRef("");

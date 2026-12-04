@@ -32,9 +32,11 @@ ALLOWED_IMAGES = {"image/jpeg", "image/png", "image/webp"}
 @dataclass
 class Conversation:
     original_input: str
+    safe_original_input: str
     source: str
     current_followup_count: int = 0
     conversation_history: list[dict] = field(default_factory=list)
+    analysis_history: list[dict] = field(default_factory=list)
     current_confidence: int = 50
     awaiting_answer: bool = False
     current_question: str = ""
@@ -92,7 +94,8 @@ async def analyze_endpoint(req: AnalyzeRequest):
 
     conversation_id = str(uuid4())
     conversation = Conversation(
-        original_input=redact_sensitive_values(req.text),
+        original_input=req.text,
+        safe_original_input=redact_sensitive_values(req.text),
         source=req.source,
         current_confidence=result.get("current_confidence", result.get("confidence", 50)),
         timeline=[_event(
@@ -110,6 +113,8 @@ async def analyze_endpoint(req: AnalyzeRequest):
             "conversationId": conversation_id,
             "followupNumber": 1,
             "question": result["question"],
+            "userLanguage": result["userLanguage"],
+            "speechLanguage": result["speechLanguage"],
         }
     else:
         conversation.final_result = result
@@ -147,17 +152,22 @@ async def answer_followup(conversation_id: str, req: FollowUpAnswer):
             *conversation.conversation_history,
             {"question": conversation.current_question, "answer": safe_answer},
         ]
+        updated_analysis_history = [
+            *conversation.analysis_history,
+            {"question": conversation.current_question, "answer": req.answer},
+        ]
         try:
             result = await analyze(
                 conversation.original_input,
                 conversation.source,
-                updated_history,
+                updated_analysis_history,
                 followups_used=conversation.current_followup_count,
             )
         except GeminiError:
             raise _err(502, "ai_unavailable", "We could not check this right now. Please try again in a moment.")
 
         conversation.conversation_history = updated_history
+        conversation.analysis_history = updated_analysis_history
         conversation.current_confidence = result.get("current_confidence", result.get("confidence", 50))
         conversation.last_answer_number = req.followupNumber
         conversation.last_answer = safe_answer
@@ -173,6 +183,8 @@ async def answer_followup(conversation_id: str, req: FollowUpAnswer):
                 "conversationId": conversation_id,
                 "followupNumber": conversation.current_followup_count,
                 "question": result["question"],
+                "userLanguage": result["userLanguage"],
+                "speechLanguage": result["speechLanguage"],
             }
         else:
             conversation.awaiting_answer = False
@@ -206,7 +218,7 @@ async def chat_with_investigator(conversation_id: str, req: ChatRequest):
         question = None
         if is_report_request(req.message):
             report = build_report(
-                conversation.original_input,
+                conversation.safe_original_input,
                 conversation.source,
                 conversation.conversation_history,
                 conversation.chat_history,
@@ -216,7 +228,7 @@ async def chat_with_investigator(conversation_id: str, req: ChatRequest):
             reply = f"I've prepared your {report['reportType'].lower()} using only details shared in this session. Missing information is marked clearly."
         else:
             context = {
-                "original_input": conversation.original_input,
+                "original_input": conversation.safe_original_input,
                 "source": conversation.source,
                 "follow_up_answers": conversation.conversation_history,
                 "assessment": {

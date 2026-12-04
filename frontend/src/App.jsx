@@ -28,6 +28,8 @@ export default function App() {
   const [conversationId, setConversationId] = useState(null);
   const [followupNumber, setFollowupNumber] = useState(0);
   const [question, setQuestion] = useState("");
+  const [userLanguage, setUserLanguage] = useState("English");
+  const [speechLanguage, setSpeechLanguage] = useState("en-IN");
   const [result, setResult] = useState(null);
   const [timeline, setTimeline] = useState([]);
   const [report, setReport] = useState(null);
@@ -47,7 +49,8 @@ export default function App() {
     cancel();
     if (image) URL.revokeObjectURL(image.url);
     setImage(null); setText(""); setConversationId(null); setFollowupNumber(0);
-    setQuestion(""); setResult(null); setTimeline([]); setReport(null);
+    setQuestion(""); setUserLanguage("English"); setSpeechLanguage("en-IN");
+    setResult(null); setTimeline([]); setReport(null);
     setReportLoading(false); setReportError(""); setError(null);
     setStage("home");
   }, [cancel, image]);
@@ -55,16 +58,18 @@ export default function App() {
   // The single reasoning call used by every input method.
   const showResponse = useCallback((res) => {
     if (res.conversationId) setConversationId(res.conversationId);
+    setUserLanguage(res.userLanguage || "English");
+    setSpeechLanguage(res.speechLanguage || "en-IN");
     if (res.type === "followup") {
       setFollowupNumber(res.followupNumber);
       setQuestion(res.question);
       setStage("followup");
-      speak(res.question);
+      speak(res.question, res.speechLanguage || "en-IN");
     } else {
       setResult(res);
       setTimeline(res.timeline || []);
       setStage("result");
-      speak(buildSpeech(res)); // every final answer is spoken
+      speak(buildSpeech(res), res.speechLanguage || "en-IN"); // every final answer is spoken
     }
   }, [speak]);
 
@@ -124,7 +129,7 @@ export default function App() {
 
   const readReportAloud = () => {
     if (!report) return;
-    speak([report.title, report.reportType, ...report.sections.flatMap((section) => [section.heading, section.content])].join(". "));
+    speak([report.title, report.reportType, ...report.sections.flatMap((section) => [section.heading, section.content])].join(". "), speechLanguage);
   };
 
   const onFileChosen = (e) => {
@@ -152,11 +157,14 @@ export default function App() {
         {stage === "review" && <ReviewTranscript text={text} onConfirm={submitVoice} onRetry={() => setStage("listening")} />}
         {stage === "preview" && image && <ReviewScreenshot url={image.url} onConfirm={submitScreenshot} onChoose={() => fileInput.current?.click()} />}
         {stage === "loading" && <LoadingView kind={loadingKind} />}
-        {stage === "followup" && <FollowUp key={followupNumber} question={question} followupNumber={followupNumber} onAnswer={answerFollowUp} onReplay={() => speak(question)} />}
+        {stage === "followup" && <FollowUp key={followupNumber} question={question} followupNumber={followupNumber}
+          userLanguage={userLanguage} speechLanguage={speechLanguage} onAnswer={answerFollowUp}
+          onReplay={() => speak(question, speechLanguage)} />}
         {stage === "result" && result && (
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_390px]">
             <div className="min-w-0 space-y-5">
-              <ResultCard result={result} speaking={speaking} onReadAloud={() => speak(buildSpeech(result))} onStop={cancel} onAgain={reset} />
+              <ResultCard result={result} speaking={speaking}
+                onReadAloud={() => speak(buildSpeech(result), result.speechLanguage || "en-IN")} onStop={cancel} onAgain={reset} />
               <IncidentTimeline events={timeline} />
               <section className="rounded-3xl bg-white p-5 shadow-card" aria-labelledby="summary-actions-heading">
                 <h2 id="summary-actions-heading" className="text-xl font-bold text-brand-900">Summary Actions</h2>

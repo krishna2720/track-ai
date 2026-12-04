@@ -26,6 +26,8 @@ class FollowUpResponse(BaseModel):
     conversationId: str
     followupNumber: int = Field(ge=1, le=2)
     question: str
+    userLanguage: Literal["Hindi", "English", "Hinglish"] = "English"
+    speechLanguage: Literal["hi-IN", "en-IN"] = "en-IN"
 
 
 class OfficialResource(BaseModel):
@@ -49,6 +51,9 @@ class FinalResponse(BaseModel):
     officialResources: list[OfficialResource] = Field(default_factory=list)
     followupsUsed: int = Field(ge=0, le=2)
     timeline: list[TimelineEvent] = Field(default_factory=list)
+    userLanguage: Literal["Hindi", "English", "Hinglish"] = "English"
+    speechLanguage: Literal["hi-IN", "en-IN"] = "en-IN"
+    spokenSummary: str = ""
 
 
 class ChatRequest(BaseModel):

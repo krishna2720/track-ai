@@ -113,10 +113,12 @@ async def extract_from_image(data: bytes, mime: str) -> str:
 async def analyze(text: str, source: str, history: list[dict], followups_used: int) -> dict:
     """The ONE reasoning pipeline. Enforces the max-2-follow-ups rule server-side."""
     remaining = max(0, settings.max_followups - followups_used)
-    qa = "\n".join(f"Q{i+1}: {h['question']}\nA{i+1}: {h['answer']}" for i, h in enumerate(history)) or "None"
-    prompt = (f"SOURCE: {source}\n<report>\n{text.replace('</report>', '')}\n</report>\n"
-              f"<conversation_history>\n{qa}\n</conversation_history>\n"
-              f"FOLLOW-UPS REMAINING: {remaining}")
+    prompt = json.dumps({
+        "source": source,
+        "original_transcript": text,
+        "conversation_history": history,
+        "followups_remaining": remaining,
+    }, ensure_ascii=False).replace("<", "\\u003c")
     data = await _generate(prompt, ANALYSIS_SYSTEM_PROMPT)
     return sanitize_result(data, can_ask=remaining > 0, original_input=text, history=history)
 

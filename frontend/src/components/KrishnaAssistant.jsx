@@ -72,10 +72,10 @@ export default function KrishnaAssistant({ conversationId, onReport, onTimelineC
           aria-label="Krishna AI Cyber Investigation Assistant"
           className="flex h-[min(78vh,700px)] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl lg:h-[calc(100vh-2rem)] lg:max-h-[760px]"
         >
-          <header className="flex items-center justify-between bg-brand-800 px-4 py-4 text-white">
+          <header className="flex items-center justify-between bg-brand-900 px-4 py-4 text-white">
             <div className="flex items-center gap-3">
               <span className="grid h-11 w-11 place-items-center rounded-full bg-white/15"><Bot size={25} aria-hidden="true" /></span>
-              <div><h2 className="font-bold">Krishna AI</h2><p className="text-sm text-brand-100">Cyber Investigation Assistant</p></div>
+              <div><h2 className="font-bold">Krishna AI</h2><p className="text-sm text-brand-50">Cyber Investigation Assistant</p></div>
             </div>
             <button className="rounded-full p-2 hover:bg-white/15" onClick={() => setOpen(false)}
               aria-label="Collapse assistant" aria-expanded={open} aria-controls="krishna-ai-panel">
@@ -103,7 +103,7 @@ export default function KrishnaAssistant({ conversationId, onReport, onTimelineC
               {STARTERS.map((starter) => (
                 <button
                   key={starter}
-                  className="shrink-0 rounded-full border border-brand-200 px-3 py-2 text-sm text-brand-800 hover:bg-brand-50 disabled:opacity-50"
+                  className="shrink-0 rounded-full border border-brand-100 px-3 py-2 text-sm text-brand-900 hover:bg-brand-50 disabled:opacity-50"
                   disabled={busy}
                   onClick={() => send(starter)}
                 >
