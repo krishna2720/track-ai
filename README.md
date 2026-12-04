@@ -36,9 +36,17 @@ The frontend and API are deployed separately. The frontend is configured to call
 
 ## Screenshots
 
-Captured from the deployed application:
+### Screenshot review
 
-![Track AI home screen on desktop](docs/screenshots/home.png)
+The user can review extracted message content before starting the analysis.
+
+![Track AI screenshot review screen with a sample message](docs/screenshots/home.png)
+
+### Looks safe result
+
+The result screen shows the assessment, confidence, recommended actions, official guidance, investigation assistant, and timeline.
+
+![Track AI Looks Safe result and investigation dashboard](docs/screenshots/safe.png)
 
 ## Key features
 
